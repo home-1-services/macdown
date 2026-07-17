@@ -49,35 +49,53 @@ The following editor themes and CSS files are extracted from [Mou](http://mouapp
 
 If you wish to build MacDown yourself, you will need the following components/tools:
 
-* OS X SDK (10.14 or later)
+* A full **Xcode** install (the standalone Command Line Tools are not
+  enough to build the `.xcworkspace`). After installing Xcode, point the
+  toolchain at it and finish first-launch component installation:
+
+      sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+      sudo xcodebuild -license accept
+      xcodebuild -runFirstLaunch
+
 * Git
-* [Bundler](http://bundler.io)
+* **CocoaPods** — the simplest, cross-Ruby way to get a working copy is
+  Homebrew: `brew install cocoapods`. (The `Gemfile` is provided for
+  Bundler users on a modern Ruby, but the system Ruby that ships with
+  macOS can no longer install CocoaPods reliably; Homebrew avoids that.)
 
-> Note: Old versions of CocoaPods are not supported. Please use Bundler to execute CocoaPods, or make sure your CocoaPods is later than shown in `Gemfile.lock`.
-
-> Note: The Command Line Tools (CLT) should be unnecessary. If you failed to compile without it, please install CLT with
->
->     xcode-select --install
->
-> and report back.
-
-An appropriate SDK should be bundled with Xcode 5 or later versions.
+MacDown builds natively on both Apple Silicon (arm64) and Intel; the
+minimum deployment target is macOS 10.13.
 
 ### Environment Setup
 
 After cloning the repository, run the following commands inside the repository root (directory containing this `README.md` file):
 
-    git submodule update --init
-    bundle install
-    bundle exec pod install
+    git submodule update --init --recursive
+    pod install
     make -C Dependency/peg-markdown-highlight
 
-and open `MacDown.xcworkspace` in Xcode. The first command initialises the dependency submodule(s) used in MacDown; the second one installs dependencies managed by CocoaPods.
+and open `MacDown.xcworkspace` in Xcode. The first command initialises the
+dependency submodule(s) used in MacDown (Prism, which the build copies into
+the app bundle); the second installs the CocoaPods dependencies; the third
+generates the PEG parser sources used by the editor highlighter — the app
+target lists `pmh_parser.c` as an input, so this `make` must run **before**
+the first build or Xcode will stop on a missing-input error.
+
+To build and test from the command line on Apple Silicon:
+
+    xcodebuild -workspace MacDown.xcworkspace -scheme MacDown \
+      -destination 'platform=macOS,arch=arm64' build
+
+    xcodebuild -workspace MacDown.xcworkspace -scheme MacDown \
+      -destination 'platform=macOS,arch=arm64' test
+
+> Bundler alternative: with a modern Ruby (e.g. via `rbenv`), you may run
+> `bundle install && bundle exec pod install` in place of `pod install`.
 
 Refer to the official guides of Git and CocoaPods if you need more instructions. If you run into build issues later on, try running the following commands to update dependencies:
 
     git submodule update
-    bundle exec pod install
+    pod install
 
 ### Translation
 
